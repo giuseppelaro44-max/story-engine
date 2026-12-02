@@ -8,6 +8,7 @@ import {
   estimateChars,
 } from '../js/engine/promptBuilder.js';
 import { shouldSummarize, updateSummary } from '../js/engine/summarizer.js';
+import { clampHordeDimensions, generateImage as generateHordeImage } from '../js/providers/image/aihorde.js';
 import { generateImage as generatePollinationsImage } from '../js/providers/image/pollinations.js';
 import {
   ProviderError,
@@ -17,10 +18,12 @@ import {
   listModels,
   withRetry,
 } from '../js/providers/registry.js';
+import { generateText as generateHordeText, resolveHordeKey } from '../js/providers/text/aihorde.js';
 import {
   clearUnsupportedParamsCache,
   generateText as generateOpenAiText,
 } from '../js/providers/text/openaiCompat.js';
+import { getApiKey, setApiKey } from '../js/settings.js';
 import {
   addDirective,
   appendTurn,
@@ -897,7 +900,11 @@ describe('openaiCompat & providers', () => {
     }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
     try {
-      await withMockedSettings({ mockMode: false }, async () => {
+      await withMockedSettings({
+        mockMode: false,
+        text: { provider: 'pollinations' },
+        image: { provider: 'pollinations' },
+      }, async () => {
         const models = await listModels({ forceRefresh: true });
         assertEqual(models.text[0].id, 'free-official');
         assertEqual(models.text[1].id, 'comm-model');
@@ -935,6 +942,93 @@ describe('openaiCompat & providers', () => {
       assert(svgText.includes('Seed: 77'));
       assert(svgText.includes('Cinematic'));
     });
+  });
+
+  it('AI Horde resolves keys safely, clamps dimensions, and runs async text & image flows', async () => {
+    assertEqual(resolveHordeKey(''), '0000000000');
+    assertEqual(resolveHordeKey('pk_pollinations_123'), '0000000000');
+    assertEqual(resolveHordeKey('sk-openrouter-123'), '0000000000');
+    assertEqual(resolveHordeKey('my-horde-key'), 'my-horde-key');
+
+    assertDeepEqual(clampHordeDimensions(1024, 768), { width: 768, height: 512 });
+    assertDeepEqual(clampHordeDimensions(768, 1024), { width: 512, height: 768 });
+    assertDeepEqual(clampHordeDimensions(1024, 1024), { width: 640, height: 640 });
+    assertDeepEqual(clampHordeDimensions(256, 256), { width: 512, height: 512 });
+
+    await withMockedSettings({ text: { provider: 'aihorde', apiKey: 'pk_old_key' } }, async () => {
+      assertEqual(getApiKey('text'), '');
+      setApiKey('text', 'pk_still_wrong', 'pollinations');
+      assertEqual(getApiKey('text', 'aihorde'), '');
+      assertEqual(getApiKey('text', 'pollinations'), 'pk_still_wrong');
+    });
+
+    const origFetch = globalThis.fetch;
+    try {
+      // Mock AI Horde text submit + poll with ChatML '{' prefill
+      let textSubmitBody = null;
+      globalThis.fetch = async (url, opts) => {
+        if (String(url).includes('/generate/text/async')) {
+          textSubmitBody = JSON.parse(opts.body);
+          assertEqual(opts.headers.apikey, '0000000000');
+          return new Response(JSON.stringify({ id: 'txt-job-1' }), { status: 202 });
+        }
+        if (String(url).includes('/generate/text/status/txt-job-1')) {
+          return new Response(JSON.stringify({
+            done: true,
+            generations: [{ text: '"narrative":"Hello","image_prompt":"Lantern","suggested_actions":["Go"]}<|im_end|>' }],
+          }), { status: 200 });
+        }
+        return new Response('[]', { status: 200 });
+      };
+
+      const txt = await generateHordeText({
+        messages: [{ role: 'system', content: 'Narrator' }, { role: 'user', content: 'Open door' }],
+        model: 'koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic',
+        jsonMode: true,
+        apiKey: 'pk_ignored',
+      });
+      assert(textSubmitBody.prompt.endsWith('<|im_start|>assistant\n{'));
+      const parsed = parseLlmJson(txt);
+      assert(parsed.ok);
+      assertEqual(parsed.data.narrative, 'Hello');
+
+      // Mock AI Horde image submit (403 KudosUpfront -> retry 512x512 -> check -> status base64 webp)
+      let imgAttempts = 0;
+      globalThis.fetch = async (url, opts) => {
+        if (String(url).includes('/generate/async')) {
+          imgAttempts += 1;
+          const body = JSON.parse(opts.body);
+          if (imgAttempts === 1) {
+            assertEqual(body.params.width, 768);
+            return new Response(JSON.stringify({ rc: 'KudosUpfront', message: 'KudosUpfront' }), { status: 403 });
+          }
+          assertEqual(body.params.width, 512);
+          return new Response(JSON.stringify({ id: 'img-job-1' }), { status: 202 });
+        }
+        if (String(url).includes('/generate/check/img-job-1')) {
+          return new Response(JSON.stringify({ done: true }), { status: 200 });
+        }
+        if (String(url).includes('/generate/status/img-job-1')) {
+          return new Response(JSON.stringify({
+            generations: [{ img: btoa('fake-webp-bytes') }],
+          }), { status: 200 });
+        }
+        return new Response('[]', { status: 200 });
+      };
+
+      const blob = await generateHordeImage({
+        prompt: 'A glowing lantern',
+        model: 'Deliberate',
+        width: 1024,
+        height: 768,
+        seed: 99,
+      });
+      assertEqual(imgAttempts, 2);
+      assertEqual(blob.type, 'image/webp');
+      assertEqual(await blob.text(), 'fake-webp-bytes');
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   });
 });
 

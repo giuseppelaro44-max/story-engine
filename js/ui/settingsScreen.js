@@ -1,7 +1,7 @@
 /**
  * Settings screen: API key, models, image/narrative/memory options, backup & data, device info, advanced.
  */
-import { CONFIG, ASPECT_DIMENSIONS } from '../../config.js';
+import { CONFIG, ASPECT_DIMENSIONS, PROVIDER_DEFAULTS } from '../../config.js';
 import { navigate } from '../app.js';
 import { I18N } from '../i18n.js';
 import {
@@ -23,25 +23,38 @@ import { formatRelativeDate, formatDateShort, formatDateStamp, escapeHtml } from
 import { toast, spinner, modal, confirmDialog } from './components.js';
 
 const RECOMMENDED_TEXT_ORDER = [
+  'auto',
+  'koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic',
+  'aphrodite/TheDrummer/Skyfall-31B-v4.2',
+  'Qwen/Qwen3.8-Flash-Next',
+  'koboldcpp/L3-8B-Stheno-v3.2',
+  'koboldcpp/Pantheon-Proto-RP-1.8-30B-A3B',
+  'koboldcpp/mini-magnum-12b-v1.1',
+  'openrouter/free',
+  'google/gemma-4-31b-it:free',
+  'nvidia/nemotron-3.5-lightning:free',
   'deepseek/deepseek-v4.1-flash',
-  'deepseek/deepseek-v4.1-flash-1017',
   'mistralai/mistral-large-3',
   'x-ai/grok-4.6',
-  'minimax/minimax-m3',
-  'z-ai/glm-5.3-flash',
-  'meta/llama-3.3-70b-instruct',
 ];
 
 const RECOMMENDED_IMAGE_ORDER = [
+  'auto',
+  'Deliberate',
+  'Dreamshaper',
+  "ICBINP - I Can't Believe It's Not Photography",
+  'AbsoluteReality',
+  'Realistic Vision',
+  'AlbedoBase XL 3.1',
+  'Juggernaut XL',
   'tongyi-mai/z-image-turbo',
   'black-forest-labs/flux.2-klein-4b',
   'black-forest-labs/flux.1-schnell',
-  'black-forest-labs/flux.1.1-pro',
 ];
 
 const LENGTH_PRESETS = {
   short: [100, 180],
-  medium: [150, 300],
+  medium: [120, 240],
   long: [300, 500],
 };
 
@@ -209,10 +222,53 @@ export async function mountSettings(container) {
     body.innerHTML = '';
     const settings = getSettings();
 
-    // 1. API Key section
+    // 1. Provider & API Key section
     const keySec = createSection(I18N.settings.keySection);
+
+    const txtProvSelect = createSelectField({
+      label: 'Provider Testo',
+      options: Object.entries(PROVIDER_DEFAULTS.text).map(([val, cfg]) => ({ value: val, label: cfg.label })),
+      value: settings.text.provider || 'aihorde',
+      onChange: async (newProv) => {
+        const def = PROVIDER_DEFAULTS.text[newProv] || PROVIDER_DEFAULTS.text.aihorde;
+        saveSettings({
+          text: {
+            provider: newProv,
+            baseUrl: def.baseUrl,
+            model: def.model,
+            maxTokens: def.maxTokens,
+            timeoutMs: def.timeoutMs,
+          },
+        });
+        syncProviderUi();
+        await loadModels(true);
+      },
+    });
+
+    const imgProvSelect = createSelectField({
+      label: 'Provider Immagini',
+      options: Object.entries(PROVIDER_DEFAULTS.image).map(([val, cfg]) => ({ value: val, label: cfg.label })),
+      value: settings.image.provider || 'aihorde',
+      onChange: async (newProv) => {
+        const def = PROVIDER_DEFAULTS.image[newProv] || PROVIDER_DEFAULTS.image.aihorde;
+        saveSettings({
+          image: {
+            provider: newProv,
+            baseUrl: def.baseUrl,
+            model: def.model,
+            timeoutMs: def.timeoutMs,
+          },
+        });
+        syncProviderUi();
+        await loadModels(true);
+      },
+    });
+
     const keyField = document.createElement('div');
     keyField.className = 'field';
+    const keyLbl = document.createElement('span');
+    keyLbl.className = 'field-label';
+    keyLbl.textContent = 'API Key (opzionale per AI Horde)';
 
     const keyRow = document.createElement('div');
     keyRow.className = 'input-with-action';
@@ -221,8 +277,6 @@ export async function mountSettings(container) {
     keyInput.type = 'password';
     keyInput.autocomplete = 'off';
     keyInput.spellcheck = false;
-    keyInput.placeholder = I18N.settings.keyPlaceholder;
-    keyInput.value = getApiKey('text');
     keyInput.setAttribute('aria-label', I18N.settings.keySection);
 
     const eyeBtn = document.createElement('button');
@@ -243,7 +297,6 @@ export async function mountSettings(container) {
 
     const keyHelp = document.createElement('p');
     keyHelp.className = 'muted settings-help';
-    keyHelp.innerHTML = `${escapeHtml(I18N.settings.keyHelp)} <a href="https://enter.pollinations.ai/keys" target="_blank" rel="noopener noreferrer">enter.pollinations.ai/keys ↗</a>`;
 
     const testBtn = document.createElement('button');
     testBtn.type = 'button';
@@ -269,27 +322,30 @@ export async function mountSettings(container) {
         const reg = await loadRegistry();
         if (!reg) throw new Error('Modulo provider non disponibile.');
         const current = getSettings();
-        const apiKey = getApiKey('text');
 
         const textProv = reg.getTextProvider();
         await textProv.generateText({
           messages: [{ role: 'user', content: 'Reply with OK.' }],
           model: current.text.model,
           temperature: current.text.temperature,
-          maxTokens: 16,
+          maxTokens: 32,
           jsonMode: false,
-          apiKey,
+          apiKey: getApiKey('text'),
+          baseUrl: current.text.baseUrl,
+          timeoutMs: current.text.timeoutMs,
           signal,
         });
 
         const imgProv = reg.getImageProvider();
         await imgProv.generateImage({
-          prompt: 'minimal tiny star on dark night sky',
+          prompt: 'minimal glowing lantern on a stone table, dark night',
           model: current.image.model,
-          width: 256,
-          height: 256,
+          width: 512,
+          height: 512,
           seed: 1,
           apiKey: getApiKey('image'),
+          baseUrl: current.image.baseUrl,
+          timeoutMs: current.image.timeoutMs,
           signal,
         });
 
@@ -307,8 +363,8 @@ export async function mountSettings(container) {
       }
     });
 
-    keyField.append(keyRow, keyHelp, testBtn, connStatus);
-    keySec.appendChild(keyField);
+    keyField.append(keyLbl, keyRow, keyHelp, testBtn, connStatus);
+    keySec.append(txtProvSelect, imgProvSelect, keyField);
 
     // 2. Models section
     const modelsSec = createSection(I18N.settings.modelsSection);
@@ -391,7 +447,6 @@ export async function mountSettings(container) {
 
     const modelsTip = document.createElement('p');
     modelsTip.className = 'muted settings-help';
-    modelsTip.textContent = 'Consigliati gratuiti per storie creative/mature: DeepSeek V4.1 Flash, Mistral Large 3, Grok 4.6 (testo); Z-Image Turbo, FLUX.2 Klein, FLUX.1 Schnell, FLUX 1.1 Pro (immagini).';
 
     const refreshModelsBtn = document.createElement('button');
     refreshModelsBtn.type = 'button';
@@ -407,6 +462,8 @@ export async function mountSettings(container) {
         if (unmounted) return;
         lastLoadedModels = { text: res?.text || [], image: res?.image || [] };
         const s = getSettings();
+        textModelCustom.value = s.text.model || '';
+        imgModelCustom.value = s.image.model || '';
         populateModelSelect(textModelSelect, lastLoadedModels.text, s.text.model, { kind: 'text', showPaid: showPaidModels });
         populateModelSelect(imgModelSelect, lastLoadedModels.image, s.image.model, { kind: 'image', showPaid: showPaidModels });
         if (forceRefresh) toast('Lista modelli aggiornata.', { type: 'ok' });
@@ -694,16 +751,6 @@ export async function mountSettings(container) {
     // 8. Advanced section
     const advSec = createSection(I18N.settings.advancedSection);
 
-    const provField = createSelectField({
-      label: 'Provider testo',
-      options: [
-        { value: 'pollinations', label: 'Pollinations (predefinito)' },
-        { value: 'openaiCompat', label: 'OpenAI-compatibile' },
-      ],
-      value: settings.text.provider || 'pollinations',
-      onChange: (v) => saveSettings({ text: { provider: v } }),
-    });
-
     const urlField = document.createElement('label');
     urlField.className = 'field';
     const urlLbl = document.createElement('span');
@@ -719,6 +766,40 @@ export async function mountSettings(container) {
       saveSettings({ text: { baseUrl: val } });
     });
     urlField.append(urlLbl, urlInput);
+
+    function syncProviderUi() {
+      const s = getSettings();
+      const txtProv = s.text?.provider || 'aihorde';
+      const imgProv = s.image?.provider || 'aihorde';
+      keyInput.value = getApiKey('text', txtProv);
+      textModelCustom.value = s.text?.model || '';
+      imgModelCustom.value = s.image?.model || '';
+      urlInput.value = s.text?.baseUrl || CONFIG.text.baseUrl;
+
+      if (txtProv === 'aihorde') {
+        keyLbl.textContent = 'API Key AI Horde (opzionale — vuoto = gratis)';
+        keyInput.placeholder = 'Lascia vuoto per usare gratis (0000000000)';
+        keyHelp.innerHTML = 'AI Horde è <strong>100% gratuito e senza crediti Quest</strong>, anche lasciando il campo vuoto. Se vuoi puoi registrare una key gratuita su <a href="https://aihorde.net/register" target="_blank" rel="noopener noreferrer">aihorde.net ↗</a>.';
+      } else if (txtProv === 'openaiCompat') {
+        keyLbl.textContent = 'API Key OpenRouter / OpenAI-compatibile';
+        keyInput.placeholder = 'sk-or-...';
+        keyHelp.innerHTML = 'Usa i modelli gratuiti <code>:free</code> su <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">openrouter.ai/keys ↗</a> (nessun credito richiesto per i modelli <code>:free</code>).';
+      } else {
+        keyLbl.textContent = 'API Key Pollinations';
+        keyInput.placeholder = 'pk_...';
+        keyHelp.innerHTML = 'Pollinations consuma i tuoi crediti giornalieri/Quest. Ottieni una key <code>pk_</code> su <a href="https://enter.pollinations.ai/keys" target="_blank" rel="noopener noreferrer">enter.pollinations.ai/keys ↗</a>.';
+      }
+
+      const hasPaidOptions = txtProv !== 'aihorde' || imgProv !== 'aihorde';
+      showPaidRow.style.display = hasPaidOptions ? '' : 'none';
+      if (txtProv === 'aihorde' && imgProv === 'aihorde') {
+        modelsTip.textContent = 'Modalità "Auto" sceglie in automatico i modelli RP senza filtri e immagini più veloci online al momento (100% gratis, nessun credito Quest).';
+      } else {
+        modelsTip.textContent = 'I modelli a pagamento sono nascosti di default. Puoi attivarli con la spunta qui sopra.';
+      }
+    }
+
+    syncProviderUi();
 
     const resetBtn = document.createElement('button');
     resetBtn.type = 'button';
@@ -737,7 +818,7 @@ export async function mountSettings(container) {
       await renderAll();
     });
 
-    advSec.append(provField, urlField, resetBtn);
+    advSec.append(urlField, resetBtn);
 
     body.append(keySec, modelsSec, imgSec, narSec, memSec, backupSec, deviceSec, advSec);
 

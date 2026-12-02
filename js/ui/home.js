@@ -3,7 +3,7 @@
  */
 import { navigate } from '../app.js';
 import { I18N } from '../i18n.js';
-import { getApiKey } from '../settings.js';
+import { getApiKey, getSettings } from '../settings.js';
 import { stories, images } from '../storage.js';
 import { isIOS, isStandalone } from '../platform.js';
 import {
@@ -145,12 +145,13 @@ export async function mountHome(container) {
     const isMock = await checkMockMode();
     if (unmounted) return;
 
+    const activeTextProvider = getSettings().text?.provider || 'aihorde';
     if (isMock) {
       bannersEl.appendChild(createBanner({
         type: 'info',
         text: I18N.home.mockBanner,
       }));
-    } else if (!getApiKey('text')) {
+    } else if (activeTextProvider !== 'aihorde' && !getApiKey('text')) {
       bannersEl.appendChild(createBanner({
         type: 'warn',
         text: I18N.home.noKeyBanner,

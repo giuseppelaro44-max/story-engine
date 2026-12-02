@@ -14,14 +14,15 @@ Web application single-page (SPA/PWA) **mobile-first** per storie interattive a 
 
 ---
 
-## 2. Ottenere la API Key gratuita (Pollinations)
+## 2. Provider AI: 100% Gratuito di Default (AI Horde)
 
-1. Vai su **[https://enter.pollinations.ai/keys](https://enter.pollinations.ai/keys)** e accedi/registrati gratuitamente.
-2. Genera una chiave **Publishable (`pk_...`)** (pensata per l'uso lato browser).
-3. Apri **Impostazioni** nell'app e incolla la chiave. Viene salvata **solo nel `localStorage` del tuo dispositivo**, mai nel repository.
-4. La stessa chiave `pk_` alimenta sia la generazione di testo sia quella delle immagini.
+Di default Story Engine usa **AI Horde** (`aihorde.net`), una rete comunitaria **completamente gratuita, senza crediti Quest, senza carta e senza filtri rigidi**, sia per le storie sia per le immagini:
 
-> **Nota sul piano gratuito:** Pollinations applica limiti di frequenza (rate limit) e alcuni modelli contrassegnati come `paid_only` richiedono credito. Nelle Impostazioni puoi scegliere i modelli gratuiti disponibili in tempo reale.
+- **Zero setup obbligatorio:** funziona subito lasciando il campo API key vuoto (usa la chiave anonima pubblica `0000000000`).
+- **Modelli consigliati (selezionati automaticamente con `Auto`):**
+  - **Testo RP/Storie:** `G4-MeroMero-26B-A4B-it-uncensored-heretic`, `Skyfall-31B-v4.2`, `Qwen3.8-Flash-Next`, `L3-8B-Stheno-v3.2`.
+  - **Immagini:** `Deliberate`, `Dreamshaper`, `ICBINP`, `AbsoluteReality`, `Realistic Vision`. *(Risoluzioni gratuite fino a `768×512` / `512×768` / `640×640`, già adattate in automatico.)*
+- **Opzionale:** puoi registrare gratis un account su **[aihorde.net/register](https://aihorde.net/register)** per avere code più veloci, oppure cambiare provider dalle **Impostazioni** scegliendo **OpenRouter (`:free`)** o **Pollinations** (che usa crediti giornalieri/Quest).
 
 ---
 

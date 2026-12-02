@@ -1,4 +1,4 @@
-const CACHE = 'se-v2';
+const CACHE = 'se-v3';
 
 const SHELL_ASSETS = [
   './',
@@ -22,8 +22,10 @@ const SHELL_ASSETS = [
   './js/platform.js',
   './js/utils.js',
   './js/providers/registry.js',
+  './js/providers/text/aihorde.js',
   './js/providers/text/openaiCompat.js',
   './js/providers/text/pollinations.js',
+  './js/providers/image/aihorde.js',
   './js/providers/image/pollinations.js',
   './js/engine/prompts.js',
   './js/engine/promptBuilder.js',

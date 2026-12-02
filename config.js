@@ -2,36 +2,76 @@
  * Default application configuration (no secrets).
  * Runtime user overrides are merged from localStorage by js/settings.js.
  */
+export const PROVIDER_DEFAULTS = {
+  text: {
+    aihorde: {
+      label: 'AI Horde (100% gratis, no crediti, no key)',
+      baseUrl: 'https://aihorde.net/api/v2',
+      model: 'auto',
+      maxTokens: 512,
+      timeoutMs: 180000,
+    },
+    openaiCompat: {
+      label: 'OpenRouter / OpenAI-compatibile (modelli :free)',
+      baseUrl: 'https://openrouter.ai/api/v1',
+      model: 'openrouter/free',
+      maxTokens: 1200,
+      timeoutMs: 60000,
+    },
+    pollinations: {
+      label: 'Pollinations (usa crediti Quest/Pollen)',
+      baseUrl: 'https://gen.pollinations.ai/v1',
+      model: 'deepseek/deepseek-v4.1-flash',
+      maxTokens: 1200,
+      timeoutMs: 60000,
+    },
+  },
+  image: {
+    aihorde: {
+      label: 'AI Horde (100% gratis, no crediti, no key)',
+      baseUrl: 'https://aihorde.net/api/v2',
+      model: 'auto',
+      timeoutMs: 180000,
+    },
+    pollinations: {
+      label: 'Pollinations (usa crediti Quest/Pollen)',
+      baseUrl: 'https://gen.pollinations.ai/image/',
+      model: 'tongyi-mai/z-image-turbo',
+      timeoutMs: 120000,
+    },
+  },
+};
+
 export const CONFIG = {
   app: {
     name: 'Story Engine',
     version: '1.0.0',
   },
   text: {
-    provider: 'pollinations', // 'pollinations' | 'openaiCompat'
-    baseUrl: 'https://gen.pollinations.ai/v1',
-    model: 'deepseek/deepseek-v4.1-flash',
+    provider: 'aihorde', // 'aihorde' | 'openaiCompat' | 'pollinations'
+    baseUrl: 'https://aihorde.net/api/v2',
+    model: 'auto',
     temperature: 0.9,
-    maxTokens: 1400,
+    maxTokens: 512,
     jsonMode: true,
-    timeoutMs: 60000,
+    timeoutMs: 180000,
   },
   image: {
-    provider: 'pollinations',
-    baseUrl: 'https://gen.pollinations.ai/image/',
-    model: 'tongyi-mai/z-image-turbo',
-    aspect: 'landscape', // 'landscape' (1024x768) | 'portrait' (768x1024) | 'square' (1024x1024)
+    provider: 'aihorde', // 'aihorde' | 'pollinations'
+    baseUrl: 'https://aihorde.net/api/v2',
+    model: 'auto',
+    aspect: 'landscape', // 'landscape' | 'portrait' | 'square'
     variants: 3,
     frequency: 'everyTurn', // 'everyTurn' | 'onDemand'
-    timeoutMs: 120000,
+    timeoutMs: 180000,
   },
   memory: {
     recentTurns: 3,
     summarizeEvery: 4,
-    summaryMaxWords: 250,
+    summaryMaxWords: 200,
   },
   narrative: {
-    targetWords: [150, 300],
+    targetWords: [120, 240],
     suggestedActions: true,
   },
   retry: {
@@ -73,7 +113,7 @@ export const CONFIG = {
 };
 
 export const ASPECT_DIMENSIONS = {
-  landscape: { width: 1024, height: 768, label: 'Orizzontale (4:3)' },
-  portrait: { width: 768, height: 1024, label: 'Verticale (3:4)' },
-  square: { width: 1024, height: 1024, label: 'Quadrata (1:1)' },
+  landscape: { width: 768, height: 512, label: 'Orizzontale (3:2)' },
+  portrait: { width: 512, height: 768, label: 'Verticale (2:3)' },
+  square: { width: 640, height: 640, label: 'Quadrata (1:1)' },
 };

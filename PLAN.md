@@ -792,8 +792,10 @@ createDirectivesDrawer({ storyId, getState, onChange }) → { open(), close(), d
 ## 13. Note tecniche e verifica
 
 ### 13.1 Risultati verifica API *(verificato il 2026-12-02)*
-- Modello testo di default: `deepseek/deepseek-v4.1-flash` (`paid_only: false`, `health: healthy`, supporta `temperature` e `response_format`, contesto 1M). Alternative consigliate gratuite: `mistralai/mistral-large-3`, `x-ai/grok-4.6`.
-- Modello immagini di default: `tongyi-mai/z-image-turbo` (`paid_only: false`, `health: healthy`, `0.004` pollen). Alternative consigliate gratuite: `black-forest-labs/flux.2-klein-4b`, `black-forest-labs/flux.1-schnell`, `black-forest-labs/flux.1.1-pro`.
+- **Default attuale: AI Horde (`aihorde.net/api/v2`, 100% gratuito, zero crediti Quest, CORS `*`):**
+  - Testo: `auto` (seleziona tra i worker online non-tiny orientati a RP/storie senza filtri es. `G4-MeroMero-26B-A4B-it-uncensored-heretic`, `Skyfall-31B-v4.2`, `Qwen3.8-Flash-Next`), `max_length: 512`, `max_context_length: 4096`, prefill ChatML `{`.
+  - Immagini: `auto` (es. `Deliberate`, `Dreamshaper`, `ICBINP`, `AbsoluteReality`, `Realistic Vision`), budget gratuito anonimo `<= 704×704` (`768×512`, `512×768`, `640×640`), `r2: false` (base64 WebP inline).
+- **Provider opzionali in Impostazioni:** OpenRouter `:free` (`openrouter.ai/api/v1`) e Pollinations (`gen.pollinations.ai`, usa crediti Quest/Pollen).
 - Auth immagini da browser (Bearer / `?key=`): `OPTIONS` restituisce `204` con `Access-Control-Allow-Origin: *` e `Access-Control-Allow-Headers: authorization,content-type` sia su `/v1/chat/completions` che su `/image/{prompt}`. `Authorization: Bearer <key>` è consentito; manteniamo `?key=` come fallback in caso di blocco CORS/Shields.
 - `response_format` supportato: sì per `openai/gpt-5.4-nano`; fallback automatico su 400 se un modello lo rifiuta.
 - Formato degli errori 401/402/429: HTTP 401 restituisce `{"success":false,"error":{"message":"...","code":"UNAUTHORIZED","timestamp":"..."}}` con `ACAO: *`. Link setup key: `https://enter.pollinations.ai/keys`.
@@ -863,6 +865,7 @@ createDirectivesDrawer({ storyId, getState, onChange }) → { open(), close(), d
 - *2026-12-02*: Fase 4 (T4.1 & T4.2) e T5.1 completate (Gemini 4 Neon): `tests/tests.html` 41/41 verdi nel browser; E2E completo su viewport 390×844 in `?mock=1` superato (7/7 step, 0 errori console, check live 401 Pollinations ok). T4.3 saltato (Playwright non installato). Repo git locale inizializzato in `story-engine/` senza segreti. Prossimi passi utente: T4.4 (test iPhone via Wi-Fi) e T5.2–T5.4 (deploy GitHub Pages + key `pk_`).
 - *2026-12-02*: Aggiornati i default gratuiti a `deepseek/deepseek-v4.1-flash` (testo) e `tongyi-mai/z-image-turbo` (immagini), corretto il parsing di `health.status` in `registry.js`, nascosti i modelli a pagamento per default in Impostazioni (`showPaidModels`), cache SW aggiornata a `se-v2`. In attesa di conferma account GitHub (`Krovus7` vs username esatto `giuseppelo44...`) per il push e l'attivazione di GitHub Pages.
 - *2026-12-02*: Deploy completato su GitHub sotto `giuseppelaro44-max`: repo `https://github.com/giuseppelaro44-max/story-engine` e GitHub Pages attivo su `https://giuseppelaro44-max.github.io/story-engine/`. Resta solo T5.4 (utente su iPhone: aprire l'URL, inserire `pk_` in Impostazioni).
+- *2026-12-02*: Passaggio a **AI Horde** come provider predefinito 100% gratuito (zero crediti Quest, zero key obbligatoria, modelli RP & immagini senza filtri rigidi), con supporto chiavi isolate per provider (`settings.js`), OpenRouter `:free` e Pollinations opzionali. Cache SW `se-v3`.
 
 ## 16. Note per il cambio di modello
 1. Leggi tutto `story-engine/PLAN.md`, in particolare la §15 e il log.

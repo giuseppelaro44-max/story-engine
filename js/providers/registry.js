@@ -1,16 +1,18 @@
 import { CONFIG } from '../../config.js';
 import { getSettings } from '../settings.js';
 import { escapeHtml, fetchWithTimeout, sleep } from '../utils.js';
+import { aiHordeImageProvider, fetchHordeImageModels } from './image/aihorde.js';
 import { pollinationsImageProvider } from './image/pollinations.js';
+import { aiHordeTextProvider, fetchHordeTextModels } from './text/aihorde.js';
 import { mapHttpError, openaiCompatTextProvider } from './text/openaiCompat.js';
 import { pollinationsTextProvider } from './text/pollinations.js';
 
-const MODELS_ENDPOINT = 'https://gen.pollinations.ai/v1/models';
+const POLLINATIONS_MODELS_ENDPOINT = 'https://gen.pollinations.ai/v1/models';
 
 const RETRYABLE_KINDS = new Set(['rate', 'server', 'timeout']);
 
-/** @type {{ text: Array<object>, image: Array<object> } | null} */
-let cachedModels = null;
+/** @type {Map<string, { text?: Array<object>, image?: Array<object> }>} */
+const modelsCache = new Map();
 
 export class ProviderError extends Error {
   /**
@@ -136,8 +138,8 @@ function buildMockModels() {
   return {
     text: sortModels([
       {
-        id: CONFIG.text.model,
-        title: 'DeepSeek V4.1 Flash (Mock)',
+        id: 'auto',
+        title: 'Auto (migliori modelli RP online — 100% gratis, Mock)',
         aliases: [],
         paid_only: false,
         community: false,
@@ -145,8 +147,8 @@ function buildMockModels() {
         supported_parameters: ['temperature', 'max_tokens', 'response_format'],
       },
       {
-        id: 'mistralai/mistral-large-3',
-        title: 'Mistral Large 3 (Mock)',
+        id: 'koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic',
+        title: 'G4 MeroMero 26B Uncensored (Mock)',
         aliases: [],
         paid_only: false,
         community: false,
@@ -156,18 +158,18 @@ function buildMockModels() {
     ]),
     image: sortModels([
       {
-        id: CONFIG.image.model,
-        title: 'Z-Image Turbo (Mock)',
-        aliases: ['z-image', 'zimage'],
+        id: 'auto',
+        title: 'Auto (migliori modelli immagini online — 100% gratis, Mock)',
+        aliases: [],
         paid_only: false,
         community: false,
         health: 'healthy',
         supported_parameters: ['width', 'height', 'seed'],
       },
       {
-        id: 'black-forest-labs/flux.1-schnell',
-        title: 'FLUX.1 Schnell (Mock)',
-        aliases: ['flux'],
+        id: 'Deliberate',
+        title: 'Deliberate (Mock)',
+        aliases: [],
         paid_only: false,
         community: false,
         health: 'healthy',
@@ -178,28 +180,16 @@ function buildMockModels() {
 }
 
 export function clearModelsCache() {
-  cachedModels = null;
+  modelsCache.clear();
 }
 
-/**
- * Fetches and caches available text and image models from Pollinations.
- * @param {{forceRefresh?:boolean, signal?:AbortSignal}} [opts]
- * @returns {Promise<{text:Array<object>, image:Array<object>}>}
- */
-export async function listModels({ forceRefresh = false, signal } = {}) {
-  if (isMockMode()) {
-    return buildMockModels();
-  }
-  if (cachedModels && !forceRefresh) {
-    return cachedModels;
-  }
+async function fetchJsonModelsEndpoint(url, signal) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     throw new ProviderError('offline', 'Device is offline');
   }
-
   let res;
   try {
-    res = await fetchWithTimeout(MODELS_ENDPOINT, { method: 'GET', signal }, 15000);
+    res = await fetchWithTimeout(url, { method: 'GET', signal }, 15000);
   } catch (err) {
     if (err?.name === 'AbortError' || signal?.aborted) throw err;
     if (err?.name === 'TimeoutError') {
@@ -207,43 +197,147 @@ export async function listModels({ forceRefresh = false, signal } = {}) {
     }
     throw new ProviderError('network', err?.message || 'Network error', { detail: String(err) });
   }
-
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
     throw mapHttpError(res.status, errText);
   }
-
-  let rawJson;
   try {
-    rawJson = await res.json();
+    return await res.json();
   } catch (err) {
     throw new ProviderError('bad_response', 'Invalid JSON from models endpoint', {
       status: res.status,
       detail: err?.message || '',
     });
   }
+}
 
+async function fetchPollinationsCatalog({ forceRefresh = false, signal } = {}) {
+  const key = 'pollinations';
+  if (modelsCache.has(key) && !forceRefresh) {
+    return modelsCache.get(key);
+  }
+  const rawJson = await fetchJsonModelsEndpoint(POLLINATIONS_MODELS_ENDPOINT, signal);
   const rawList = Array.isArray(rawJson)
     ? rawJson
     : (Array.isArray(rawJson?.data) ? rawJson.data : []);
-
   const text = [];
   const image = [];
   for (const item of rawList) {
     const normalized = normalizeModelRecord(item);
     if (!normalized.id) continue;
-    if (isImageModel(item)) {
-      image.push(normalized);
-    } else {
-      text.push(normalized);
-    }
+    if (isImageModel(item)) image.push(normalized);
+    else text.push(normalized);
+  }
+  const res = { text: sortModels(text), image: sortModels(image) };
+  modelsCache.set(key, res);
+  return res;
+}
+
+async function fetchOpenAiCompatTextCatalog({ baseUrl, forceRefresh = false, signal } = {}) {
+  const root = String(baseUrl || 'https://openrouter.ai/api/v1').replace(/\/+$/, '');
+  const key = `openaiCompat:${root}`;
+  if (modelsCache.has(key) && !forceRefresh) {
+    return modelsCache.get(key);
+  }
+  const rawJson = await fetchJsonModelsEndpoint(`${root}/models`, signal);
+  const rawList = Array.isArray(rawJson)
+    ? rawJson
+    : (Array.isArray(rawJson?.data) ? rawJson.data : []);
+  const text = [];
+  for (const item of rawList) {
+    const id = String(item?.id || '').trim();
+    if (!id) continue;
+    const pricing = item?.pricing;
+    const hasPricing = pricing && (pricing.prompt !== undefined || pricing.completion !== undefined);
+    const isFree = hasPricing
+      ? (String(pricing.prompt) === '0' && String(pricing.completion) === '0')
+      : id.endsWith(':free');
+    text.push({
+      id,
+      title: String(item?.name || id).trim(),
+      aliases: [],
+      paid_only: hasPricing ? !isFree : false,
+      community: false,
+      health: 'healthy',
+      supported_parameters: Array.isArray(item?.supported_parameters) ? [...item.supported_parameters] : [],
+    });
+  }
+  const sorted = sortModels(text);
+  modelsCache.set(key, sorted);
+  return sorted;
+}
+
+/**
+ * Fetches and caches available text and image models for the active (or specified) providers.
+ * @param {{forceRefresh?:boolean, textProvider?:string, imageProvider?:string, baseUrl?:string, signal?:AbortSignal}} [opts]
+ * @returns {Promise<{text:Array<object>, image:Array<object>}>}
+ */
+export async function listModels({
+  forceRefresh = false,
+  textProvider,
+  imageProvider,
+  baseUrl,
+  signal,
+} = {}) {
+  if (isMockMode()) {
+    return buildMockModels();
+  }
+  const settings = getSettings();
+  const txtProv = textProvider || settings.text?.provider || CONFIG.text.provider;
+  const imgProv = imageProvider || settings.image?.provider || CONFIG.image.provider;
+  const txtBaseUrl = baseUrl || settings.text?.baseUrl || CONFIG.text.baseUrl;
+
+  let polCatalog = null;
+  const needPollinations = txtProv === 'pollinations' || imgProv === 'pollinations';
+  if (needPollinations) {
+    polCatalog = await fetchPollinationsCatalog({ forceRefresh, signal });
   }
 
-  cachedModels = {
-    text: sortModels(text),
-    image: sortModels(image),
-  };
-  return cachedModels;
+  let textList = [];
+  if (txtProv === 'aihorde') {
+    const hordeModels = await fetchHordeTextModels({ forceRefresh, baseUrl: txtBaseUrl, signal });
+    textList = [
+      {
+        id: 'auto',
+        title: 'Auto (migliori modelli RP online — 100% gratis)',
+        aliases: [],
+        paid_only: false,
+        community: false,
+        health: 'healthy',
+        supported_parameters: ['temperature', 'max_tokens'],
+      },
+      ...hordeModels,
+    ];
+  } else if (txtProv === 'openaiCompat') {
+    textList = await fetchOpenAiCompatTextCatalog({ baseUrl: txtBaseUrl, forceRefresh, signal });
+  } else {
+    textList = polCatalog?.text || [];
+  }
+
+  let imageList = [];
+  if (imgProv === 'aihorde') {
+    const hordeImgs = await fetchHordeImageModels({
+      forceRefresh,
+      baseUrl: settings.image?.baseUrl || CONFIG.image.baseUrl,
+      signal,
+    });
+    imageList = [
+      {
+        id: 'auto',
+        title: 'Auto (migliori modelli immagini online — 100% gratis)',
+        aliases: [],
+        paid_only: false,
+        community: false,
+        health: 'healthy',
+        supported_parameters: ['width', 'height', 'seed'],
+      },
+      ...hordeImgs,
+    ];
+  } else {
+    imageList = polCatalog?.image || [];
+  }
+
+  return { text: textList, image: imageList };
 }
 
 function extractSection(userText, headerPrefix) {
@@ -362,7 +456,10 @@ export function getTextProvider() {
   if (providerId === 'openaiCompat') {
     return openaiCompatTextProvider;
   }
-  return pollinationsTextProvider;
+  if (providerId === 'pollinations') {
+    return pollinationsTextProvider;
+  }
+  return aiHordeTextProvider;
 }
 
 /**
@@ -372,5 +469,9 @@ export function getImageProvider() {
   if (isMockMode()) {
     return createMockImageProvider();
   }
-  return pollinationsImageProvider;
+  const providerId = getSettings().image?.provider || CONFIG.image.provider;
+  if (providerId === 'pollinations') {
+    return pollinationsImageProvider;
+  }
+  return aiHordeImageProvider;
 }
