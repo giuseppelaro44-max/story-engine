@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Story Engine - Generatore Icone PNG</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #07070a; color: #e6e1f5; padding: 24px; }
+    button { font-size: 16px; padding: 10px 16px; border-radius: 10px; border: 1px solid #f0b43e; background: #1a1a24; color: #f0b43e; cursor: pointer; margin: 6px 6px 6px 0; }
+    .row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 16px; }
+    canvas { border: 1px solid #2b2838; border-radius: 14px; }
+  </style>
+</head>
+<body>
+  <h1>Generatore Icone PNG</h1>
+  <p>Renderizza <code>../icons/icon.svg</code> nei formati richiesti da iOS e PWA (sfondo opaco).</p>
+  <div>
+    <button id="gen">Genera e scarica tutte</button>
+  </div>
+  <div class="row" id="previews"></div>
+  <script>
+    const SIZES = [
+      { size: 180, name: 'apple-touch-icon.png' },
+      { size: 192, name: 'icon-192.png' },
+      { size: 512, name: 'icon-512.png' },
+    ];
+    async function renderAll() {
+      const res = await fetch('../icons/icon.svg');
+      const svgText = await res.text();
+      const svgBlob = new Blob([svgText], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(svgBlob);
+      const img = new Image();
+      await new Promise((ok, err) => { img.onload = ok; img.onerror = err; img.src = url; });
+
+      const container = document.getElementById('previews');
+      container.innerHTML = '';
+      for (const item of SIZES) {
+        const canvas = document.createElement('canvas');
+        canvas.width = item.size;
+        canvas.height = item.size;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#07070a';
+        ctx.fillRect(0, 0, item.size, item.size);
+        ctx.drawImage(img, 0, 0, item.size, item.size);
+        container.appendChild(canvas);
+
+        const pngUrl = canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = pngUrl;
+        a.download = item.name;
+        a.click();
+      }
+      URL.revokeObjectURL(url);
+    }
+    document.getElementById('gen').addEventListener('click', renderAll);
+  </script>
+</body>
+</html>

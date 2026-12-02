@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Story Engine · Unit Tests</title>
+  <style>
+    :root {
+      --bg: #07070a;
+      --surface: #111118;
+      --surface-2: #1a1a24;
+      --border: #2b2838;
+      --text: #e6e1f5;
+      --text-dim: #938f99;
+      --primary: #d0bcff;
+      --gold: #f0b43e;
+      --ok: #4caf7d;
+      --danger: #e05d5d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0.04em;
+      color: var(--primary);
+      font-family: "American Typewriter", "Courier New", ui-monospace, monospace;
+    }
+    .summary {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .pill.ok { color: var(--ok); border-color: rgba(76, 175, 125, 0.45); }
+    .pill.fail { color: var(--danger); border-color: rgba(224, 93, 93, 0.55); }
+    .pill.running { color: var(--gold); border-color: rgba(240, 180, 62, 0.45); }
+    .suite {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .suite-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--surface-2);
+      font-weight: 600;
+      color: var(--primary);
+      font-size: 15px;
+    }
+    .suite-count {
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+    .case {
+      padding: 8px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 14px;
+    }
+    .case-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .badge-pass { color: var(--ok); font-weight: 700; }
+    .badge-fail { color: var(--danger); font-weight: 700; }
+    .err-box {
+      margin: 4px 0 0 22px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(224, 93, 93, 0.12);
+      border: 1px solid rgba(224, 93, 93, 0.35);
+      color: #ffb4b4;
+      font-family: ui-monospace, monospace;
+      font-size: 13px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>STORY ENGINE · UNIT TESTS</h1>
+      <div id="summary" class="summary">
+        <span class="pill running">Running…</span>
+      </div>
+    </header>
+    <main id="results"></main>
+  </div>
+  <script type="module" src="./engine.test.js"></script>
+</body>
+</html>

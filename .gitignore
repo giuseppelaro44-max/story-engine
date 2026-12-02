@@ -1,0 +1,7 @@
+.DS_Store
+Thumbs.db
+*.log
+.env
+config.local.js
+test-results/
+playwright-report/

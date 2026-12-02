@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="#07070a"/>
+  <rect x="44" y="44" width="424" height="424" rx="92" fill="#14131d" stroke="#2b2838" stroke-width="8"/>
+  <!-- Open book pages -->
+  <path d="M118 164 C162 146, 214 152, 256 178 C298 152, 350 146, 394 164 L394 344 C350 326, 298 332, 256 358 C214 332, 162 326, 118 344 Z"
+        fill="#1f1c2e" stroke="#f0b43e" stroke-width="14" stroke-linejoin="round"/>
+  <!-- Book spine -->
+  <line x1="256" y1="178" x2="256" y2="358" stroke="#f0b43e" stroke-width="10" stroke-linecap="round"/>
+  <!-- Page lines -->
+  <path d="M148 212 C178 202, 206 206, 232 218 M148 250 C178 240, 206 244, 232 256 M148 288 C178 278, 206 282, 224 292"
+        fill="none" stroke="#d0bcff" stroke-width="10" stroke-linecap="round" opacity="0.85"/>
+  <path d="M364 212 C334 202, 306 206, 280 218 M364 250 C334 240, 306 244, 280 256 M364 288 C334 278, 306 282, 288 292"
+        fill="none" stroke="#d0bcff" stroke-width="10" stroke-linecap="round" opacity="0.85"/>
+  <!-- Lavender sparkle above book -->
+  <path d="M256 88 L266 116 L294 126 L266 136 L256 164 L246 136 L218 126 L246 116 Z"
+        fill="#d0bcff"/>
+</svg>
