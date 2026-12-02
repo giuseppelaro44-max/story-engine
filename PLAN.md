@@ -851,7 +851,7 @@ createDirectivesDrawer({ storyId, getState, onChange }) → { open(), close(), d
 - [x] T2.1 · [x] T2.2 · [x] T2.3 · [x] T2.4 · [x] T2.5 · [x] T2.6
 - [x] T3.1 · [x] T3.2 · [x] T3.3 · [x] T3.4
 - [x] T4.1 · [x] T4.2 · [ ] T4.3 (saltato: Playwright non installato) · [ ] T4.4 (utente)
-- [x] T5.1 · [ ] T5.2 (utente) · [ ] T5.3 · [ ] T5.4 (utente)
+- [x] T5.1 · [x] T5.2 (utente) · [x] T5.3 · [ ] T5.4 (utente)
 
 **Log di passaggio**
 - *2026-12-02*: piano v1 creato (Claude).
@@ -862,6 +862,7 @@ createDirectivesDrawer({ storyId, getState, onChange }) → { open(), close(), d
 - *2026-12-02*: Fase 3 completata: `manifest.webmanifest`, `sw.js`, `icons/icon.svg`, PNG opachi (`180`, `192`, `512`), `tools/make-icons.html`, audit iOS/a11y superato, `README.md` completo.
 - *2026-12-02*: Fase 4 (T4.1 & T4.2) e T5.1 completate (Gemini 4 Neon): `tests/tests.html` 41/41 verdi nel browser; E2E completo su viewport 390×844 in `?mock=1` superato (7/7 step, 0 errori console, check live 401 Pollinations ok). T4.3 saltato (Playwright non installato). Repo git locale inizializzato in `story-engine/` senza segreti. Prossimi passi utente: T4.4 (test iPhone via Wi-Fi) e T5.2–T5.4 (deploy GitHub Pages + key `pk_`).
 - *2026-12-02*: Aggiornati i default gratuiti a `deepseek/deepseek-v4.1-flash` (testo) e `tongyi-mai/z-image-turbo` (immagini), corretto il parsing di `health.status` in `registry.js`, nascosti i modelli a pagamento per default in Impostazioni (`showPaidModels`), cache SW aggiornata a `se-v2`. In attesa di conferma account GitHub (`Krovus7` vs username esatto `giuseppelo44...`) per il push e l'attivazione di GitHub Pages.
+- *2026-12-02*: Deploy completato su GitHub sotto `giuseppelaro44-max`: repo `https://github.com/giuseppelaro44-max/story-engine` e GitHub Pages attivo su `https://giuseppelaro44-max.github.io/story-engine/`. Resta solo T5.4 (utente su iPhone: aprire l'URL, inserire `pk_` in Impostazioni).
 
 ## 16. Note per il cambio di modello
 1. Leggi tutto `story-engine/PLAN.md`, in particolare la §15 e il log.
