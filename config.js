@@ -10,7 +10,7 @@ export const CONFIG = {
   text: {
     provider: 'pollinations', // 'pollinations' | 'openaiCompat'
     baseUrl: 'https://gen.pollinations.ai/v1',
-    model: 'openai/gpt-5.4-nano',
+    model: 'deepseek/deepseek-v4.1-flash',
     temperature: 0.9,
     maxTokens: 1400,
     jsonMode: true,
@@ -19,7 +19,7 @@ export const CONFIG = {
   image: {
     provider: 'pollinations',
     baseUrl: 'https://gen.pollinations.ai/image/',
-    model: 'black-forest-labs/flux.1-schnell',
+    model: 'tongyi-mai/z-image-turbo',
     aspect: 'landscape', // 'landscape' (1024x768) | 'portrait' (768x1024) | 'square' (1024x1024)
     variants: 3,
     frequency: 'everyTurn', // 'everyTurn' | 'onDemand'

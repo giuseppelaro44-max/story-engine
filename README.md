@@ -103,7 +103,7 @@ Puoi scegliere una di queste due modalità (il codice funziona in entrambe):
 
 ## 8. Cambiare modello o provider
 
-- **Da interfaccia:** in **Impostazioni → Modelli AI** scegli qualsiasi modello testo o immagine dall'elenco aggiornato in tempo reale da `/v1/models`, oppure inserisci un ID personalizzato. Per endpoint compatibili OpenAI (es. OpenRouter, LM Studio, Ollama `/v1`), imposta il provider su `openaiCompat` nelle *Impostazioni Avanzate*.
+- **Da interfaccia:** in **Impostazioni → Modelli AI** scegli qualsiasi modello gratuito testo o immagine dall'elenco aggiornato in tempo reale da `/v1/models` (i modelli a pagamento sono nascosti di default ma attivabili con apposita spunta), oppure inserisci un ID personalizzato. Default gratuiti consigliati per storie creative: `deepseek/deepseek-v4.1-flash` (o `mistralai/mistral-large-3`, `x-ai/grok-4.6`) per il testo e `tongyi-mai/z-image-turbo` (o `black-forest-labs/flux.2-klein-4b`, `black-forest-labs/flux.1-schnell`, `black-forest-labs/flux.1.1-pro`) per le immagini. Per endpoint compatibili OpenAI (es. OpenRouter, LM Studio, Ollama `/v1`), imposta il provider su `openaiCompat` nelle *Impostazioni Avanzate*.
 - **Aggiungere un nuovo provider nel codice:**
   1. Crea `js/providers/text/<nome>.js` con la firma:
      ```js

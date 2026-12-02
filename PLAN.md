@@ -792,8 +792,8 @@ createDirectivesDrawer({ storyId, getState, onChange }) → { open(), close(), d
 ## 13. Note tecniche e verifica
 
 ### 13.1 Risultati verifica API *(verificato il 2026-12-02)*
-- Modello testo di default: `openai/gpt-5.4-nano` (alias `openai`, `paid_only: false`, `health: healthy`, supporta `response_format`, NON supporta `temperature` -> gestito da fallback automatico su 400).
-- Modello immagini di default: `black-forest-labs/flux.1-schnell` (alias `flux`, `paid_only: false`, `health: healthy`).
+- Modello testo di default: `deepseek/deepseek-v4.1-flash` (`paid_only: false`, `health: healthy`, supporta `temperature` e `response_format`, contesto 1M). Alternative consigliate gratuite: `mistralai/mistral-large-3`, `x-ai/grok-4.6`.
+- Modello immagini di default: `tongyi-mai/z-image-turbo` (`paid_only: false`, `health: healthy`, `0.004` pollen). Alternative consigliate gratuite: `black-forest-labs/flux.2-klein-4b`, `black-forest-labs/flux.1-schnell`, `black-forest-labs/flux.1.1-pro`.
 - Auth immagini da browser (Bearer / `?key=`): `OPTIONS` restituisce `204` con `Access-Control-Allow-Origin: *` e `Access-Control-Allow-Headers: authorization,content-type` sia su `/v1/chat/completions` che su `/image/{prompt}`. `Authorization: Bearer <key>` è consentito; manteniamo `?key=` come fallback in caso di blocco CORS/Shields.
 - `response_format` supportato: sì per `openai/gpt-5.4-nano`; fallback automatico su 400 se un modello lo rifiuta.
 - Formato degli errori 401/402/429: HTTP 401 restituisce `{"success":false,"error":{"message":"...","code":"UNAUTHORIZED","timestamp":"..."}}` con `ACAO: *`. Link setup key: `https://enter.pollinations.ai/keys`.
@@ -861,6 +861,7 @@ createDirectivesDrawer({ storyId, getState, onChange }) → { open(), close(), d
 - *2026-12-02*: Fase 2 completata in parallelo: `turnManager.js`, `turnView.js`, `game.js`, `imagePanel.js`, `directivesDrawer.js`, `panels.css` (collegato in `index.html`). `node --check` verde su tutti i moduli.
 - *2026-12-02*: Fase 3 completata: `manifest.webmanifest`, `sw.js`, `icons/icon.svg`, PNG opachi (`180`, `192`, `512`), `tools/make-icons.html`, audit iOS/a11y superato, `README.md` completo.
 - *2026-12-02*: Fase 4 (T4.1 & T4.2) e T5.1 completate (Gemini 4 Neon): `tests/tests.html` 41/41 verdi nel browser; E2E completo su viewport 390×844 in `?mock=1` superato (7/7 step, 0 errori console, check live 401 Pollinations ok). T4.3 saltato (Playwright non installato). Repo git locale inizializzato in `story-engine/` senza segreti. Prossimi passi utente: T4.4 (test iPhone via Wi-Fi) e T5.2–T5.4 (deploy GitHub Pages + key `pk_`).
+- *2026-12-02*: Aggiornati i default gratuiti a `deepseek/deepseek-v4.1-flash` (testo) e `tongyi-mai/z-image-turbo` (immagini), corretto il parsing di `health.status` in `registry.js`, nascosti i modelli a pagamento per default in Impostazioni (`showPaidModels`), cache SW aggiornata a `se-v2`. In attesa di conferma account GitHub (`Krovus7` vs username esatto `giuseppelo44...`) per il push e l'attivazione di GitHub Pages.
 
 ## 16. Note per il cambio di modello
 1. Leggi tutto `story-engine/PLAN.md`, in particolare la §15 e il log.

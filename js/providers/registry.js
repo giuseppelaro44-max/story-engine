@@ -99,12 +99,16 @@ function isImageModel(raw) {
 function normalizeModelRecord(raw) {
   const id = String(raw?.id || raw?.name || '').trim();
   const title = String(raw?.title || raw?.description || raw?.name || id).trim();
+  const health = (raw?.health && typeof raw.health === 'object')
+    ? (raw.health.status ?? 'unknown')
+    : (raw?.health ?? 'unknown');
   return {
     id,
     title,
+    aliases: Array.isArray(raw?.aliases) ? [...raw.aliases] : [],
     paid_only: Boolean(raw?.paid_only ?? raw?.pricing?.paid_only),
     community: Boolean(raw?.community),
-    health: raw?.health ?? 'unknown',
+    health,
     supported_parameters: Array.isArray(raw?.supported_parameters)
       ? [...raw.supported_parameters]
       : [],
@@ -133,33 +137,37 @@ function buildMockModels() {
     text: sortModels([
       {
         id: CONFIG.text.model,
-        title: 'GPT-5.4 Nano (Mock)',
-        paid_only: false,
-        community: false,
-        health: 'healthy',
-        supported_parameters: ['max_tokens', 'response_format'],
-      },
-      {
-        id: 'openai',
-        title: 'OpenAI Default (Mock)',
+        title: 'DeepSeek V4.1 Flash (Mock)',
+        aliases: [],
         paid_only: false,
         community: false,
         health: 'healthy',
         supported_parameters: ['temperature', 'max_tokens', 'response_format'],
       },
+      {
+        id: 'mistralai/mistral-large-3',
+        title: 'Mistral Large 3 (Mock)',
+        aliases: [],
+        paid_only: false,
+        community: false,
+        health: 'healthy',
+        supported_parameters: ['temperature', 'max_tokens'],
+      },
     ]),
     image: sortModels([
       {
         id: CONFIG.image.model,
-        title: 'FLUX.1 Schnell (Mock)',
+        title: 'Z-Image Turbo (Mock)',
+        aliases: ['z-image', 'zimage'],
         paid_only: false,
         community: false,
         health: 'healthy',
         supported_parameters: ['width', 'height', 'seed'],
       },
       {
-        id: 'flux',
-        title: 'Flux Default (Mock)',
+        id: 'black-forest-labs/flux.1-schnell',
+        title: 'FLUX.1 Schnell (Mock)',
+        aliases: ['flux'],
         paid_only: false,
         community: false,
         health: 'healthy',

@@ -1,4 +1,4 @@
-const CACHE = 'se-v1';
+const CACHE = 'se-v2';
 
 const SHELL_ASSETS = [
   './',

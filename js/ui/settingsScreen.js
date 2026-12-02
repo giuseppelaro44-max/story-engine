@@ -22,19 +22,22 @@ import {
 import { formatRelativeDate, formatDateShort, formatDateStamp, escapeHtml } from '../utils.js';
 import { toast, spinner, modal, confirmDialog } from './components.js';
 
-const RECOMMENDED_FREE_IDS = new Set([
-  'openai/gpt-5.4-nano',
-  'openai',
-  'openai-fast',
-  'mistral',
-  'deepseek',
-  'gemini-fast',
-  'qwen-coder',
+const RECOMMENDED_TEXT_ORDER = [
+  'deepseek/deepseek-v4.1-flash',
+  'deepseek/deepseek-v4.1-flash-1017',
+  'mistralai/mistral-large-3',
+  'x-ai/grok-4.6',
+  'minimax/minimax-m3',
+  'z-ai/glm-5.3-flash',
+  'meta/llama-3.3-70b-instruct',
+];
+
+const RECOMMENDED_IMAGE_ORDER = [
+  'tongyi-mai/z-image-turbo',
+  'black-forest-labs/flux.2-klein-4b',
   'black-forest-labs/flux.1-schnell',
-  'flux',
-  'turbo',
-  'zimage',
-]);
+  'black-forest-labs/flux.1.1-pro',
+];
 
 const LENGTH_PRESETS = {
   short: [100, 180],
@@ -95,28 +98,46 @@ function openIosGuideModal() {
   });
 }
 
-function normalizeModelEntry(m) {
+function normalizeModelEntry(m, recommendedOrder) {
   if (typeof m === 'string') {
-    return { id: m, label: m, paidOnly: false, recommended: RECOMMENDED_FREE_IDS.has(m) };
+    const recIndex = recommendedOrder.indexOf(m);
+    return {
+      id: m,
+      label: m,
+      paidOnly: false,
+      community: false,
+      health: 'healthy',
+      recommended: recIndex >= 0,
+      recIndex,
+    };
   }
   const id = m?.id || m?.name || '';
   const desc = m?.title || m?.description || m?.label || '';
   const paidOnly = Boolean(m?.paid_only || m?.paidOnly);
-  const aliases = Array.isArray(m?.aliases) && m.aliases.length ? m.aliases[0] : '';
-  const isRec = Boolean(m?.recommended) || RECOMMENDED_FREE_IDS.has(id) || RECOMMENDED_FREE_IDS.has(aliases);
+  const community = Boolean(m?.community);
+  const health = (m?.health && typeof m.health === 'object')
+    ? (m.health.status ?? 'unknown')
+    : (m?.health ?? 'unknown');
+  const recIndex = recommendedOrder.indexOf(id);
+  const isRec = !paidOnly && recIndex >= 0;
   const label = desc && desc !== id ? `${id} — ${desc}` : id;
-  return { id, label, paidOnly, recommended: !paidOnly && isRec };
+  return { id, label, paidOnly, community, health, recommended: isRec, recIndex };
 }
 
-function populateModelSelect(selectEl, modelsList, currentId) {
+function populateModelSelect(selectEl, modelsList, currentId, { kind = 'text', showPaid = false } = {}) {
   selectEl.innerHTML = '';
+  const recommendedOrder = kind === 'image' ? RECOMMENDED_IMAGE_ORDER : RECOMMENDED_TEXT_ORDER;
   const normalized = (modelsList || [])
-    .map(normalizeModelEntry)
-    .filter((m) => m.id);
+    .map((m) => normalizeModelEntry(m, recommendedOrder))
+    .filter((m) => m.id)
+    .filter((m) => m.id === currentId || (m.health !== 'down' && (showPaid || !m.paidOnly)));
 
-  const recommended = normalized.filter((m) => !m.paidOnly && m.recommended);
-  const otherFree = normalized.filter((m) => !m.paidOnly && !m.recommended);
-  const paid = normalized.filter((m) => m.paidOnly);
+  const recommended = normalized
+    .filter((m) => !m.paidOnly && m.recommended)
+    .sort((a, b) => a.recIndex - b.recIndex);
+  const otherOfficialFree = normalized.filter((m) => !m.paidOnly && !m.recommended && !m.community);
+  const otherCommunityFree = normalized.filter((m) => !m.paidOnly && !m.recommended && m.community);
+  const paid = showPaid ? normalized.filter((m) => m.paidOnly) : [];
 
   const addGroup = (groupLabel, items) => {
     if (!items.length) return;
@@ -131,9 +152,10 @@ function populateModelSelect(selectEl, modelsList, currentId) {
     selectEl.appendChild(og);
   };
 
-  addGroup('Consigliati gratuiti', recommended);
-  addGroup('Altri gratuiti', otherFree);
-  addGroup('A pagamento (paid)', paid);
+  addGroup('⭐ Consigliati gratuiti', recommended);
+  addGroup('Altri gratuiti (ufficiali)', otherOfficialFree);
+  addGroup('Altri gratuiti (community)', otherCommunityFree);
+  if (showPaid) addGroup('A pagamento (paid)', paid);
 
   const hasCurrent = normalized.some((m) => m.id === currentId);
   if (currentId && !hasCurrent) {
@@ -317,8 +339,11 @@ export async function mountSettings(container) {
     imgModelCustom.setAttribute('aria-label', `${I18N.settings.imageModelLabel} personalizzato`);
     imgModelField.append(imgModelLabel, imgModelSelect, imgModelCustom);
 
-    populateModelSelect(textModelSelect, [], settings.text.model);
-    populateModelSelect(imgModelSelect, [], settings.image.model);
+    let lastLoadedModels = { text: [], image: [] };
+    let showPaidModels = Boolean(settings.showPaidModels);
+
+    populateModelSelect(textModelSelect, [], settings.text.model, { kind: 'text', showPaid: showPaidModels });
+    populateModelSelect(imgModelSelect, [], settings.image.model, { kind: 'image', showPaid: showPaidModels });
 
     textModelSelect.addEventListener('change', () => {
       const val = textModelSelect.value;
@@ -348,6 +373,26 @@ export async function mountSettings(container) {
       }
     });
 
+    const showPaidRow = document.createElement('label');
+    showPaidRow.className = 'toggle-row';
+    const showPaidSpan = document.createElement('span');
+    showPaidSpan.textContent = 'Mostra anche modelli a pagamento';
+    const showPaidCb = document.createElement('input');
+    showPaidCb.type = 'checkbox';
+    showPaidCb.checked = showPaidModels;
+    showPaidCb.addEventListener('change', () => {
+      showPaidModels = showPaidCb.checked;
+      saveSettings({ showPaidModels });
+      const s = getSettings();
+      populateModelSelect(textModelSelect, lastLoadedModels.text, s.text.model, { kind: 'text', showPaid: showPaidModels });
+      populateModelSelect(imgModelSelect, lastLoadedModels.image, s.image.model, { kind: 'image', showPaid: showPaidModels });
+    });
+    showPaidRow.append(showPaidSpan, showPaidCb);
+
+    const modelsTip = document.createElement('p');
+    modelsTip.className = 'muted settings-help';
+    modelsTip.textContent = 'Consigliati gratuiti per storie creative/mature: DeepSeek V4.1 Flash, Mistral Large 3, Grok 4.6 (testo); Z-Image Turbo, FLUX.2 Klein, FLUX.1 Schnell, FLUX 1.1 Pro (immagini).';
+
     const refreshModelsBtn = document.createElement('button');
     refreshModelsBtn.type = 'button';
     refreshModelsBtn.className = 'btn btn-sm';
@@ -360,9 +405,10 @@ export async function mountSettings(container) {
         if (!reg?.listModels) return;
         const res = await reg.listModels({ forceRefresh });
         if (unmounted) return;
+        lastLoadedModels = { text: res?.text || [], image: res?.image || [] };
         const s = getSettings();
-        populateModelSelect(textModelSelect, res?.text || [], s.text.model);
-        populateModelSelect(imgModelSelect, res?.image || [], s.image.model);
+        populateModelSelect(textModelSelect, lastLoadedModels.text, s.text.model, { kind: 'text', showPaid: showPaidModels });
+        populateModelSelect(imgModelSelect, lastLoadedModels.image, s.image.model, { kind: 'image', showPaid: showPaidModels });
         if (forceRefresh) toast('Lista modelli aggiornata.', { type: 'ok' });
       } catch (err) {
         if (unmounted) return;
@@ -376,7 +422,7 @@ export async function mountSettings(container) {
     };
 
     refreshModelsBtn.addEventListener('click', () => loadModels(true));
-    modelsSec.append(textModelField, imgModelField, refreshModelsBtn);
+    modelsSec.append(textModelField, imgModelField, showPaidRow, modelsTip, refreshModelsBtn);
 
     // 3. Images section
     const imgSec = createSection(I18N.settings.imageSection);
